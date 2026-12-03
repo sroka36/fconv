@@ -1,0 +1,76 @@
+[package]
+name = "fconv"
+version = "0.1.0"
+edition = "2024"
+description = "가벼운 파일 변환기 (GUI + CLI)"
+license = "MIT"
+
+[features]
+default = []
+# ffmpeg.exe를 실행 파일 안에 xz로 압축해 넣는다 (vendor/ffmpeg.exe.xz 필요)
+bundled-ffmpeg = []
+
+[dependencies]
+anyhow = "1"
+# GUI: wgpu 대신 OpenGL(glow) 렌더러만 써서 크기를 줄인다
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "accesskit"] }
+rfd = { version = "0.18", default-features = false }
+# 이미지: AVIF/HEIC는 ffmpeg가 맡으므로 무거운 ravif·dav1d는 뺀다
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "ico", "tiff", "tga", "pnm", "qoi"] }
+resvg = { version = "0.50", default-features = false, features = ["text", "system-fonts", "raster-images"] }
+vtracer = "1.0"
+# 압축 파일
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+tar = "0.4"
+flate2 = "1"
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "encoder", "xz"] }
+sevenz-rust2 = { version = "0.27", default-features = false, features = ["compress", "bzip2", "aes256"] }
+# RAR 풀기 (RARLAB의 UnRAR 소스를 같이 빌드한다. 풀기만 허락된 라이선스)
+unrar-ng = "0.7"
+# EGG(알집) 풀기
+unegg = "0.2"
+# ALZ(옛 알집) 안의 bzip2
+bzip2 = "0.6"
+# 글꼴
+woff2 = { package = "woff2-patched", version = "0.4" }
+brotli = { version = "3", default-features = false, features = ["std"] }
+# 문서
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+hayro = "0.9.0"
+roxmltree = "0.21.2"
+pdf-extract = "0.12.1"
+encoding_rs = "0.8.44"
+typst = "0.15.1"
+typst-pdf = "0.15.1"
+cfb = "0.16"
+typst-layout = "0.15.1"
+memmap2 = "0.9"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_System_Time", "Win32_Foundation"] }
+
+[profile.release]
+# 전체는 크기 우선으로, 무거운 계산을 하는 코덱만 속도 우선으로 최적화한다
+opt-level = "s"
+lto = "fat"
+# panic은 abort로 하지 않는다: PDF 글자 추출기가 이상한 파일에서 panic을 내도 프로그램 전체가 죽지 않게
+codegen-units = 1
+strip = true
+
+[profile.release.package]
+image = { opt-level = 3 }
+zune-jpeg = { opt-level = 3 }
+png = { opt-level = 3 }
+image-webp = { opt-level = 3 }
+fdeflate = { opt-level = 3 }
+miniz_oxide = { opt-level = 3 }
+vtracer = { opt-level = 3 }
+visioncortex = { opt-level = 3 }
+lzma-rust2 = { opt-level = 3 }
+brotli = { opt-level = 3 }
+resvg = { opt-level = 3 }
+tiny-skia = { opt-level = 3 }
+
+# UnRAR 빌드 스크립트의 pthread 링크 한 줄만 고친 사본 (patches/unrar-ng-sys/build.rs 참고)
+[patch.crates-io]
+unrar-ng-sys = { path = "patches/unrar-ng-sys" }
