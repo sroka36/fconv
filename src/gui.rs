@@ -476,7 +476,11 @@ fn job_list(ui: &mut egui::Ui, jobs: &mut Vec<Job>, busy: bool) {
                     Status::Done(out) => {
                         ui.horizontal(|ui| {
                             ui.label(RichText::new("완료").color(Color32::from_rgb(46, 160, 67)));
-                            if ui.small_button("열기").on_hover_text(out.display().to_string()).clicked() {
+                            if ui.small_button("열기").on_hover_text(format!("기본 프로그램으로 열기
+{}", out.display())).clicked() {
+                                open_file(out);
+                            }
+                            if ui.small_button("폴더").on_hover_text("탐색기에서 결과 파일 보기").clicked() {
                                 reveal(out);
                             }
                         });
@@ -544,14 +548,68 @@ fn human_size(n: u64) -> String {
     }
 }
 
+/// Windows API에 넘길 UTF-16 글자열 (끝에 0)
+#[cfg(windows)]
+fn wide(s: &std::ffi::OsStr) -> Vec<u16> {
+    use std::os::windows::ffi::OsStrExt;
+    s.encode_wide().chain(std::iter::once(0)).collect()
+}
+
+/// 셸 함수는 상대 경로를 못 알아듣으므로 절대 경로로 바꾼다
+#[cfg(windows)]
+fn wide_abs(p: &Path) -> Vec<u16> {
+    wide(std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()).as_os_str())
+}
+
+/// 결과 파일을 기본 프로그램으로 연다 (여러 쪽 그림처럼 폴더면 폴더를 연다).
+/// explorer.exe를 따로 띄우면 창이 fconv 뒤에 숨을 수 있어서, 셸 함수(ShellExecuteW)를 직접 부른다.
+/// 연결된 프로그램이 없으면 탐색기에서 보여 준다.
+fn open_file(path: &Path) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::Shell::ShellExecuteW;
+        use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+        let file = wide_abs(path);
+        let verb = wide("open".as_ref());
+        // SAFETY: 모든 글자열은 0으로 끝나고 호출 동안 살아 있다
+        let r = unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL) };
+        // 32 이하는 실패 (연결된 프로그램 없음 등)
+        if (r as isize) <= 32 {
+            reveal(path);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(path).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let _ = std::process::Command::new("xdg-open").arg(path).spawn();
+}
+
 /// 탐색기에서 결과 파일을 선택한 채로 폴더 열기
 fn reveal(path: &Path) {
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        let _ = std::process::Command::new("explorer")
-            .raw_arg(format!("/select,\"{}\"", path.display()))
-            .spawn();
+        use windows_sys::Win32::UI::Shell::{ILCreateFromPathW, ILFree, SHOpenFolderAndSelectItems, ShellExecuteW};
+        use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+        let file = wide_abs(path);
+        // SAFETY: 글자열은 0으로 끝나고, 만든 항목 목록(pidl)은 쓰고 나서 바로 돌려준다.
+        // 이 셸 함수는 COM을 쓰므로 먼저 초기화한다 (이미 되어 있으면 아무 일도 하지 않음)
+        let ok = unsafe {
+            windows_sys::Win32::System::Com::CoInitializeEx(std::ptr::null(), windows_sys::Win32::System::Com::COINIT_APARTMENTTHREADED as u32);
+            let pidl = ILCreateFromPathW(file.as_ptr());
+            if pidl.is_null() {
+                false
+            } else {
+                let hr = SHOpenFolderAndSelectItems(pidl, 0, std::ptr::null(), 0);
+                ILFree(pidl);
+                hr >= 0
+            }
+        };
+        // 안 되면 들어 있는 폴더만이라도 연다
+        if !ok && let Some(dir) = path.parent() {
+            let d = wide_abs(dir);
+            let verb = wide("open".as_ref());
+            unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), d.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL) };
+        }
     }
     #[cfg(target_os = "macos")]
     let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();

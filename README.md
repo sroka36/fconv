@@ -135,8 +135,8 @@ cargo build --release --features bundled-ffmpeg
 
 | 빌드 | 크기 | 비고 |
 |---|---|---|
-| 가벼운 빌드 | 38.8 MB | ffmpeg는 프로그램 옆이나 PATH에서 찾음 |
-| 내장 빌드 | 67.2 MB | ffmpeg 105 MB를 xz로 28 MB까지 압축해서 넣음. 첫 실행 때 약 3초 걸려 풀어놓음 |
+| 가벼운 빌드 | 40.8 MB | ffmpeg는 프로그램 옆이나 PATH에서 찾음 |
+| 내장 빌드 | 69.2 MB | ffmpeg 105 MB를 xz로 28 MB까지 압축해서 넣음. 첫 실행 때 약 3초 걸려 풀어놓음 |
 
 ### ffmpeg를 찾는 순서
 
