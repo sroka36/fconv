@@ -1600,6 +1600,7 @@ dependencies = [
  "memmap2",
  "pdf-extract",
  "pulldown-cmark",
+ "raw-window-handle",
  "resvg 0.50.0",
  "rfd",
  "roxmltree 0.21.2",

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- fconv 앱 아이콘: 파란 둥근 사각형 + 흰 ⇄ (바꾸기) 화살표 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1F8BE6"/>
+      <stop offset="1" stop-color="#0058B0"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="url(#bg)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M68 100 H184 M154 70 L184 100 L154 130"/>
+    <path d="M188 156 H72 M102 126 L72 156 L102 186"/>
+  </g>
+</svg>
